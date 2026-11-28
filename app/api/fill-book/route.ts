@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Anthropic from '@anthropic-ai/sdk'
 import { createClient } from '@/lib/supabase-server'
+import { aiObservabilityContext, anthropic, flushAiObservability } from '@/lib/posthog-ai'
 import { CATEGORIES } from '@/lib/categories'
 import { LANGUAGES } from '@/lib/languages'
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
@@ -50,7 +49,9 @@ Return a JSON object with exactly these fields (null for anything you are not co
 
 Return ONLY a raw JSON object. No markdown, no code blocks, no explanation.`,
     }],
+    ...aiObservabilityContext(user.id, bookId),
   })
+  await flushAiObservability()
 
   let suggested: Record<string, string | null> = {}
   const raw = message.content[0].type === 'text' ? message.content[0].text.trim() : ''

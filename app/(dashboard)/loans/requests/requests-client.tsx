@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import type { BorrowRequest } from '@/types'
+import posthog from 'posthog-js'
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -37,6 +38,13 @@ export default function RequestsClient({ requests: initialRequests }: { requests
         const data = await res.json()
         toast.error(data.error ?? tc('somethingWentWrong'))
         return
+      }
+      if (action === 'approve') {
+        posthog.capture('borrow_request_approved', {
+          approved_days: approvedDays,
+        })
+      } else {
+        posthog.capture('borrow_request_rejected')
       }
       setRequests(prev => prev.filter(r => r.id !== id))
       setApprovingId(null)

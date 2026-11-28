@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { updateProgress, finishBook, readAgain } from './actions'
 import type { ReadingRow } from './page'
+import posthog from 'posthog-js'
 
 function StarRating({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
@@ -97,6 +98,9 @@ export default function ReadingProgressClient({
       finished_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }
+    posthog.capture('book_finished', {
+      rating: rating || null,
+    })
     setInProgress(prev => prev.filter(r => r.book_id !== finishTarget.book_id))
     setFinished(prev => [finishedRow, ...prev])
     setFinishTarget(null)
@@ -115,6 +119,7 @@ export default function ReadingProgressClient({
       started_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }
+    posthog.capture('book_read_again')
     setFinished(prev => prev.filter(r => r.book_id !== row.book_id))
     setInProgress(prev => [readingRow, ...prev])
   }

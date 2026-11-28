@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Anthropic from '@anthropic-ai/sdk'
 import sharp from 'sharp'
 import { createClient } from '@/lib/supabase-server'
+import { aiObservabilityContext, anthropic, flushAiObservability } from '@/lib/posthog-ai'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { CATEGORIES } from '@/lib/categories'
 import { LANGUAGES } from '@/lib/languages'
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 /**
  * Download an image URL, validate it is a real image, resize with sharp,
@@ -143,7 +142,9 @@ Otherwise return a JSON object with exactly these fields (null for anything you 
 
 Return ONLY a raw JSON object. No markdown, no code blocks, no explanation.`,
     }],
+    ...aiObservabilityContext(user.id),
   })
+  await flushAiObservability()
 
   let suggested: Record<string, string | null> = {}
   const raw = message.content[0].type === 'text' ? message.content[0].text.trim() : ''

@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
+import { flushPosthogLogs, posthogLog, SeverityNumber } from '@/lib/posthog-logs'
 import { getStripe } from '@/lib/stripe'
 import { createClient } from '@/lib/supabase-server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
@@ -42,9 +43,33 @@ export async function POST(request: NextRequest) {
       success_url: `${origin}/books?subscribed=1`,
       cancel_url: `${origin}/subscribe`,
     })
+
+    posthogLog?.emit({
+      body: 'subscription_checkout_session_created',
+      severityNumber: SeverityNumber.INFO,
+      attributes: {
+        operation: 'subscription_checkout',
+        outcome: 'created',
+        plan,
+      },
+    })
+    after(flushPosthogLogs)
+
     return NextResponse.json({ url: session.url })
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
+
+    posthogLog?.emit({
+      body: 'subscription_checkout_session_failed',
+      severityNumber: SeverityNumber.ERROR,
+      attributes: {
+        operation: 'subscription_checkout',
+        outcome: 'failed',
+        plan,
+      },
+    })
+    after(flushPosthogLogs)
+
     return NextResponse.json({ error: message }, { status: 500 })
   }
 }

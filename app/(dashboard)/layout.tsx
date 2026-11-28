@@ -34,7 +34,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <div className="min-h-screen bg-stone-50">
       <LocaleSync uiLanguage={profile?.ui_language ?? null} />
-      <Nav userName={profile?.name ?? user.email ?? ''} avatarUrl={profile?.avatar_url ?? null} missingCount={missingCount} />
+      <Nav
+        userId={user.id}
+        userName={profile?.name ?? user.email ?? ''}
+        personName={profile?.name ?? null}
+        userEmail={user.email ?? null}
+        avatarUrl={profile?.avatar_url ?? null}
+        missingCount={missingCount}
+      />
       {profile?.email_confirmed === false && <EmailConfirmBanner />}
       <main className="max-w-4xl mx-auto px-4 pt-8 pb-24 sm:pb-8">
         {children}

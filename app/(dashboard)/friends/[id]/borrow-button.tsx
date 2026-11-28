@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import posthog from 'posthog-js'
 
 const DURATION_OPTIONS = [7, 14, 30, 60]
 
@@ -46,6 +47,10 @@ export default function BorrowButton({ bookId, bookTitle, ownerId }: Props) {
         toast.error(data.error ?? tc('somethingWentWrong'))
         return
       }
+      posthog.capture('borrow_request_sent', {
+        source: 'friend_shelf',
+        requested_days: requestedDays,
+      })
       toast.success(t('borrowRequestSent'))
       handleClose()
     } catch {

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Anthropic from '@anthropic-ai/sdk'
+import type Anthropic from '@anthropic-ai/sdk'
 import sharp from 'sharp'
 import { createClient } from '@/lib/supabase-server'
+import { aiObservabilityContext, anthropic, flushAiObservability } from '@/lib/posthog-ai'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { CATEGORIES } from '@/lib/categories'
 import { LANGUAGES } from '@/lib/languages'
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
@@ -83,10 +83,12 @@ Return only a raw JSON object. No markdown, no code blocks, no explanation.`,
       model: 'claude-opus-4-5',
       max_tokens: 512,
       messages: [{ role: 'user', content: claudeContent }],
+      ...aiObservabilityContext(user.id),
     }),
     // Always use front cover for thumbnail
     sharp(coverBuffer).rotate().resize({ width: 400, withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer(),
   ])
+  await flushAiObservability()
 
   // Parse Claude response
   let extracted: Record<string, string | null> = {}

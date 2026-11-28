@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { sendFriendRequest } from './actions'
+import posthog from 'posthog-js'
 
 type InvitedUser = {
   id: string
@@ -62,6 +63,7 @@ export default function InviteSection({ initialInvitations }: { initialInvitatio
       const data = await res.json()
       setResult(data)
       if (data.sent) {
+        posthog.capture('friend_invitation_sent')
         setEmail('')
         window.dispatchEvent(new CustomEvent('invite-sent'))
         router.refresh()
@@ -88,7 +90,10 @@ export default function InviteSection({ initialInvitations }: { initialInvitatio
   function handleAddFriend(userId: string) {
     startTransition(async () => {
       const res = await sendFriendRequest(userId)
-      if (!res?.error) setFriendSent(prev => new Set(prev).add(userId))
+      if (!res?.error) {
+        posthog.capture('friend_request_sent')
+        setFriendSent(prev => new Set(prev).add(userId))
+      }
     })
   }
 

@@ -1,12 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server'
-import Anthropic from '@anthropic-ai/sdk'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
+import { aiObservabilityContext, anthropic, flushAiObservability } from '@/lib/posthog-ai'
+import { flushPosthogLogs, posthogLog, SeverityNumber } from '@/lib/posthog-logs'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 
 export const runtime = 'nodejs'
 export const maxDuration = 120
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient()
@@ -68,7 +68,9 @@ Make each insight standalone and valuable on its own.`
       model: 'claude-opus-4-5',
       max_tokens: 4096,
       messages: [{ role: 'user', content: prompt }],
+      ...aiObservabilityContext(user.id, readingId),
     })
+    await flushAiObservability()
 
     const rawText = message.content[0].type === 'text' ? message.content[0].text : ''
 
@@ -100,6 +102,17 @@ Make each insight standalone and valuable on its own.`
       .update({ status: 'active', started_at: now })
       .eq('id', readingId)
 
+    posthogLog?.emit({
+      body: 'read_with_ai_generation_completed',
+      severityNumber: SeverityNumber.INFO,
+      attributes: {
+        operation: 'read_with_ai_generation',
+        outcome: 'completed',
+        insight_count: insights.length,
+      },
+    })
+    after(flushPosthogLogs)
+
     return NextResponse.json({ success: true, total: insights.length })
   } catch (err) {
     console.error('read-with-ai generate error:', err)
@@ -108,6 +121,17 @@ Make each insight standalone and valuable on its own.`
       .from('reading_ai_books')
       .update({ status: 'pending' })
       .eq('id', readingId)
+
+    posthogLog?.emit({
+      body: 'read_with_ai_generation_failed',
+      severityNumber: SeverityNumber.ERROR,
+      attributes: {
+        operation: 'read_with_ai_generation',
+        outcome: 'failed',
+      },
+    })
+    after(flushPosthogLogs)
+
     return NextResponse.json({ error: 'Generation failed' }, { status: 500 })
   }
 }

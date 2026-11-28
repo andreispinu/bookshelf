@@ -23,6 +23,7 @@ import { CATEGORIES } from '@/lib/categories'
 import { LANGUAGES } from '@/lib/languages'
 import { translateCategory } from '@/lib/translate-category'
 import type { FriendMatch } from '@/types'
+import posthog from 'posthog-js'
 
 function initials(name: string) {
   return name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
@@ -109,6 +110,11 @@ export default function AddWishlistForm() {
         description: fields.description.trim() || null,
       })
       if (result.error) { setError(result.error); return }
+      posthog.capture('wishlist_item_added', {
+        category: fields.category || 'uncategorized',
+        language: fields.language || 'unspecified',
+        has_friend_match: result.matches.length > 0,
+      })
       setFriendResult({ matches: result.matches })
     } catch {
       setError('Something went wrong. Please try again.')
@@ -127,6 +133,9 @@ export default function AddWishlistForm() {
       })
       const data = await res.json()
       if (!res.ok) { toast.error(data.error ?? tc('somethingWentWrong')); return }
+      posthog.capture('borrow_request_sent', {
+        source: 'wishlist_friend_match',
+      })
       setSentBorrowIds(prev => new Set(prev).add(match.bookId))
       setBorrowingMatch(null)
       setBorrowMessage('')

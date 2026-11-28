@@ -22,6 +22,7 @@ import { addBook, addBookForce } from '../actions'
 import { CATEGORIES } from '@/lib/categories'
 import { LANGUAGES } from '@/lib/languages'
 import { translateCategory } from '@/lib/translate-category'
+import posthog from 'posthog-js'
 
 export default function AddBookForm() {
   const t = useTranslations('books')
@@ -109,6 +110,7 @@ export default function AddBookForm() {
         category:    prev.category    || s.category    || '',
         language:    prev.language    || s.language    || '',
       }))
+      posthog.capture('book_details_filled_with_ai')
       toast.success("Fields filled by AI — review before saving")
     } catch {
       toast.error("Couldn't find this book — please fill in manually")

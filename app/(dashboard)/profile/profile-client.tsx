@@ -18,6 +18,7 @@ import {
 import { toast } from 'sonner'
 import { updateName } from './actions'
 import type { Profile } from '@/types'
+import posthog from 'posthog-js'
 
 type Props = {
   profile: Profile
@@ -136,6 +137,9 @@ export default function ProfileClient({ profile, email, missingFields, bookCount
       })
       const data = await res.json()
       if (!res.ok || !data.url) throw new Error(data.error || 'Failed to start checkout')
+      posthog.capture('subscription_checkout_started', {
+        plan: planId,
+      })
       window.location.href = data.url
     } catch (err) {
       setSubscribeError(err instanceof Error ? err.message : 'Something went wrong')

@@ -8,11 +8,12 @@ import { RefreshCw, ShoppingBag, BookMarked, Users, MessageCircle, type LucideIc
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
+import posthog from 'posthog-js'
 import NotificationsBell from './notifications-bell'
 
 type NavCounts = { unreadMessages: number; pendingRequests: number; pendingFriendRequests: number }
 
-export default function Nav({ userName, avatarUrl, missingCount = 0 }: { userName: string; avatarUrl?: string | null; missingCount?: number }) {
+export default function Nav({ userId, userName, personName, userEmail, avatarUrl, missingCount = 0 }: { userId: string; userName: string; personName: string | null; userEmail: string | null; avatarUrl?: string | null; missingCount?: number }) {
   const t = useTranslations('nav')
   const pathname = usePathname()
   const router = useRouter()
@@ -21,6 +22,15 @@ export default function Nav({ userName, avatarUrl, missingCount = 0 }: { userNam
   const [counts, setCounts] = useState<NavCounts>({ unreadMessages: 0, pendingRequests: 0, pendingFriendRequests: 0 })
   const [refreshing, setRefreshing] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN || !process.env.NEXT_PUBLIC_POSTHOG_HOST) return
+
+    posthog.identify(userId, {
+      ...(userEmail ? { email: userEmail } : {}),
+      ...(personName ? { name: personName } : {}),
+    })
+  }, [personName, userEmail, userId])
 
   // Text nav (desktop). Friends + Messages moved to icon buttons on the right.
   const NAV_LINKS = [
@@ -68,7 +78,8 @@ export default function Nav({ userName, avatarUrl, missingCount = 0 }: { userNam
   }
 
   async function handleSignOut() {
-    await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut()
+    if (!error) posthog.reset()
     router.push('/login')
     router.refresh()
   }
