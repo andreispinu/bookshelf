@@ -1642,6 +1642,32 @@ Users can contact support via a floating button present on every dashboard page.
 - `app/admin/support/[id]/admin-support-client.tsx` — admin reply + status management (client)
 - `lib/email-templates.ts` — `newTicketAdminEmail`, `adminReplyEmail`, `ticketSolvedEmail`
 
+## Analytics (PostHog)
+
+Product analytics, error tracking and AI-call observability via **PostHog, EU region** (`https://eu.i.posthog.com`). Added with the PostHog setup wizard. Every piece is a no-op when the env vars are missing (local dev without them, preview builds), so the app never breaks because of PostHog.
+
+**Browser** (`instrumentation-client.ts`, Next.js client instrumentation hook):
+- `posthog.init()` with `defaults: "2026-08-30"` (pageviews + autocapture) and `capture_exceptions: true`
+- `app/global-error.tsx` also sends uncaught render errors via `posthog.captureException`
+- **Identify:** `app/(dashboard)/nav.tsx` calls `posthog.identify(user.id, { email, name })` on dashboard mount (props passed from `(dashboard)/layout.tsx`); `posthog.reset()` on sign-out. Note: email + name go to PostHog → must be covered by the privacy policy (EU users).
+
+**Custom events** (`posthog.capture` in client components) — keep names snake_case, past tense:
+| Event | Where | Properties |
+|-------|-------|-----------|
+| `book_details_filled_with_ai` | `books/add/add-book-form.tsx` | — |
+| `book_finished` / `book_read_again` | `books/currently-reading/reading-client.tsx` | `rating` |
+| `borrow_request_sent` | `friends/[id]/borrow-button.tsx`, `wishlist/add/add-wishlist-form.tsx` | `source` (`friend_shelf` / `wishlist_friend_match`), `requested_days` |
+| `borrow_request_approved` / `borrow_request_rejected` | `loans/requests/requests-client.tsx` | `approved_days` |
+| `friend_invitation_sent` / `friend_request_sent` | `friends/invite-section.tsx` | — |
+| `subscription_checkout_started` | `profile/profile-client.tsx` | `plan` |
+| `wishlist_item_added` | `wishlist/add/add-wishlist-form.tsx` | `category`, `language`, `has_friend_match` |
+
+**AI observability** (`lib/posthog-ai.ts`): exports a wrapped `anthropic` client (`@posthog/ai/anthropic`) that records each Claude call (model, tokens, cost, latency). Use it instead of `new Anthropic()` in API routes, spread `...aiObservabilityContext(user.id, sessionId?)` into the `messages.create` params, and `await flushAiObservability()` afterwards (serverless). Used by `extract-book`, `fill-book`, `fill-book-title`, `read-with-ai/generate`. **`privacyMode: true`** — prompt/response content (incl. users' cover photos) is deliberately NOT sent; don't turn it off.
+
+**Server logs** (`lib/posthog-logs.ts`, loaded from `instrumentation.ts` on the Node runtime): OpenTelemetry logger exporting to PostHog Logs. `posthogLog?.emit({ body, severityNumber, attributes })` + `after(flushPosthogLogs)`. Currently emits `subscription_checkout_session_created/failed` (`api/stripe/checkout`) and `read_with_ai_generation_completed/failed` (`api/read-with-ai/generate`).
+
+**Env vars:** `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` (`phc_…`) and `NEXT_PUBLIC_POSTHOG_HOST`. Public by design (the token can only ingest events) → in Vercel add them as type **Config**, not Secret — Vercel refuses to save a `NEXT_PUBLIC_` variable as Secret. Set for Production + Preview.
+
 ## Build order (phases)
 
 - [x] Phase 1 — Foundation: Next.js setup, Supabase connection, auth (login/signup), protected routes
@@ -1652,7 +1678,7 @@ Users can contact support via a floating button present on every dashboard page.
 
 ## Environment variables
 
-All must be set in Vercel project → Settings → Environment Variables (Production scope).
+All must be set in Vercel project → Settings → Environment Variables (Production scope). Preview builds (non-`main` branches) only get variables that are also ticked for **Preview** — without the Supabase vars a preview build fails at "Collecting page data" with `supabaseUrl is required` (`lib/supabase-admin.ts` creates its client at module load). An existing Secret variable can't be switched to Config; delete and re-add it.
 
 ```
 # Supabase
@@ -1671,6 +1697,10 @@ STRIPE_ANNUAL_PRICE_ID=<price_...>
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=<pk_live_...>
 NEXT_PUBLIC_STRIPE_MONTHLY_PRICE_ID=<price_...>
 NEXT_PUBLIC_STRIPE_ANNUAL_PRICE_ID=<price_...>
+
+# PostHog (analytics, EU region) — Vercel type "Config" (public by design)
+NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=<phc_...>
+NEXT_PUBLIC_POSTHOG_HOST=https://eu.i.posthog.com
 
 # Resend (transactional email)
 RESEND_API_KEY=<secret — from resend.com dashboard>
