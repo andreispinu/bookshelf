@@ -21,7 +21,9 @@ const posthog = projectToken && host
       flushInterval: 0,
       requestTimeout: 2000,
       fetchRetryCount: 0,
-      privacyMode: false,
+      // Don't send prompt/response content (incl. users' cover photos) — only
+      // model, tokens, cost and latency.
+      privacyMode: true,
     })
   : null
 
