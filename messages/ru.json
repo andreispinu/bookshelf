@@ -227,8 +227,6 @@
     "buying": "Покупки",
     "noSelling": "Запросов на покупку пока нет.",
     "noBuying": "Вы ещё не отправляли запросов на покупку.",
-    "soldTo": "Запрос на покупку от {name}",
-    "boughtFrom": "От {name}",
     "confirmSold": "Подтвердить продажу",
     "saleRequestPending": "Ожидает",
     "saleRequestAccepted": "Принято",
@@ -444,7 +442,9 @@
     "saleRequestPending": "Ожидает",
     "saleRequestAccepted": "Принято",
     "saleRequestDeclined": "Отклонено",
-    "saleRequestCompleted": "Завершено"
+    "saleRequestCompleted": "Завершено",
+    "soldTo": "Запрос на покупку от {name}",
+    "boughtFrom": "От {name}"
   },
   "profile": {
     "title": "Профиль",

@@ -227,8 +227,6 @@
     "buying": "Buying",
     "noSelling": "No incoming buy requests yet.",
     "noBuying": "You haven't sent any buy requests yet.",
-    "soldTo": "Buy request from {name}",
-    "boughtFrom": "From {name}",
     "confirmSold": "Confirm sold",
     "saleRequestPending": "Pending",
     "saleRequestAccepted": "Accepted",
@@ -444,7 +442,9 @@
     "saleRequestPending": "Pending",
     "saleRequestAccepted": "Accepted",
     "saleRequestDeclined": "Declined",
-    "saleRequestCompleted": "Completed"
+    "saleRequestCompleted": "Completed",
+    "soldTo": "Buy request from {name}",
+    "boughtFrom": "From {name}"
   },
   "profile": {
     "title": "Profile",

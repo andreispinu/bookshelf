@@ -227,8 +227,6 @@
     "buying": "Cumpărături",
     "noSelling": "Nicio cerere de cumpărare primită.",
     "noBuying": "Nu ai trimis încă nicio cerere de cumpărare.",
-    "soldTo": "Cerere de cumpărare de la {name}",
-    "boughtFrom": "De la {name}",
     "confirmSold": "Confirmă vânzarea",
     "saleRequestPending": "În așteptare",
     "saleRequestAccepted": "Acceptat",
@@ -444,7 +442,9 @@
     "saleRequestPending": "În așteptare",
     "saleRequestAccepted": "Acceptat",
     "saleRequestDeclined": "Refuzat",
-    "saleRequestCompleted": "Finalizat"
+    "saleRequestCompleted": "Finalizat",
+    "soldTo": "Cerere de cumpărare de la {name}",
+    "boughtFrom": "De la {name}"
   },
   "profile": {
     "title": "Profil",
