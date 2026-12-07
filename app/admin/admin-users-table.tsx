@@ -7,6 +7,9 @@ export type AdminUserRow = {
   name: string | null
   email: string
   joined: string
+  // Formatted on the server so the client renders the exact same text
+  // (formatting here would use the device timezone and break hydration).
+  joinedLabel: string
   isPaid: boolean
   bookCount: number
 }
@@ -153,7 +156,7 @@ export default function AdminUsersTable({ users }: { users: AdminUserRow[] }) {
                   </div>
                 </td>
                 <td className="px-4 py-3 text-stone-400 whitespace-nowrap">
-                  {new Date(u.joined).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  {u.joinedLabel}
                 </td>
                 <td className="px-4 py-3"><BooksCell count={u.bookCount} isPaid={u.isPaid} /></td>
                 <td className="px-4 py-3">

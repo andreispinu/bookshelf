@@ -207,6 +207,9 @@ export default async function AdminPage() {
     name: p.name,
     email: emailMap.get(p.id) ?? '',
     joined: p.created_at,
+    joinedLabel: new Date(p.created_at).toLocaleDateString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+    }),
     isPaid: p.subscription_status === 'active',
     bookCount: bookCountByUser.get(p.id) ?? 0,
   }))
