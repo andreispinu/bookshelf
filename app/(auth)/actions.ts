@@ -2,7 +2,6 @@
 
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase-server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { sendEmail } from '@/lib/email'
@@ -10,7 +9,9 @@ import { welcomeEmail, welcomeEmailRo, welcomeEmailRu } from '@/lib/email-templa
 
 const VALID_LOCALES = ['en', 'ro', 'ru']
 
-export async function login(formData: FormData) {
+// Returns the target path instead of calling redirect(): it is invoked from
+// the /api/auth/login route (see the note in app/api/auth/signup/route.ts).
+export async function login(formData: FormData): Promise<{ error: string | null; redirectTo?: string }> {
   const supabase = await createClient()
 
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -53,7 +54,7 @@ export async function login(formData: FormData) {
   // Honour a `next` redirect target, but only safe relative paths (no open redirect).
   const next = formData.get('next') as string | null
   const target = next && next.startsWith('/') && !next.startsWith('//') ? next : '/books'
-  redirect(target)
+  return { error: null, redirectTo: target }
 }
 
 export async function signup(formData: FormData) {

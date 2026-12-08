@@ -339,6 +339,7 @@ created_at   timestamptz DEFAULT now()
 - Protected routes live under `/app/(dashboard)` and check for a session in the layout
 - The current user is accessed via `supabase.auth.getUser()` — never trust the client-side session for server operations
 - After sign up, a `profiles` row is created automatically via a Supabase database trigger
+- **Login and signup go through route handlers, not Server Actions** — the forms `fetch('/api/auth/login' | '/api/auth/signup')`, which call `login()` / `signup()` from `app/(auth)/actions.ts`. Server Action IDs change on every deploy; a page cached from an older deploy (common with the PWA service worker) posting to a missing action makes Next.js silently hard-reload the page — the form resets with no error (seen in a PostHog recording: a visitor could not sign up). `login()` returns `{ error, redirectTo }` and the page does `window.location.assign(redirectTo)`. Both forms show `common.somethingWentWrong` on any failure; signup keeps a name/email draft in `sessionStorage` (never the password). Use the same pattern for any other public, unauthenticated form.
 
 ### Forgot password flow
 1. User clicks "Forgot password?" on the login page → `/forgot-password`

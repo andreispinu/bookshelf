@@ -8,10 +8,10 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
-import { login } from '../actions'
 
 function LoginForm() {
   const t = useTranslations('auth')
+  const tc = useTranslations('common')
   const searchParams = useSearchParams()
   const next = searchParams.get('next') ?? ''
   const [error, setError] = useState<string | null>(null)
@@ -23,12 +23,23 @@ function LoginForm() {
     setLoading(true)
 
     const formData = new FormData(e.currentTarget)
-    const result = await login(formData)
-
-    if (result?.error) {
-      setError(result.error)
-      setLoading(false)
+    let result: { error: string | null; redirectTo?: string; failed?: boolean }
+    try {
+      // Route handler, not a Server Action — survives deploys (see the route).
+      const res = await fetch('/api/auth/login', { method: 'POST', body: formData })
+      result = await res.json()
+    } catch {
+      result = { error: null, failed: true }
     }
+
+    if (result.error || result.failed || !result.redirectTo) {
+      setError(result.error ?? tc('somethingWentWrong'))
+      setLoading(false)
+      return
+    }
+
+    // Full navigation: picks up the new session cookie and the latest deploy.
+    window.location.assign(result.redirectTo)
   }
 
   return (
