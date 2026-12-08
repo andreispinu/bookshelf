@@ -46,3 +46,6 @@ public/workbox-*.js
 public/sw.js.map
 public/workbox-*.js.map
 .env
+
+# zxing decoder wasm, copied from node_modules by scripts/copy-zxing-wasm.mjs
+public/noprecache/zxing/

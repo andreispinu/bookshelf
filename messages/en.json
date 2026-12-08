@@ -260,7 +260,22 @@
     "bookUsage": "{count}/{limit} books used",
     "bookLimitTitle": "You've reached your free shelf limit",
     "bookLimitMessage": "Free accounts can store up to 10 books. Upgrade to keep adding books — it's just $1/month or $10/year.",
-    "bookLimitUpgrade": "Upgrade now"
+    "bookLimitUpgrade": "Upgrade now",
+    "scanBarcode": "Scan barcode",
+    "scanBarcodeDesc": "Scan the ISBN on the back cover",
+    "scanTitle": "Scan the barcode",
+    "scanHint": "Point your camera at the barcode on the back cover.",
+    "scanStarting": "Starting camera…",
+    "scanCameraError": "Can't use the camera. Allow camera access, or type the ISBN below.",
+    "scanOrType": "Or type the ISBN",
+    "scanLookup": "Look up",
+    "scanLooking": "Looking up {isbn}…",
+    "scanInvalid": "That doesn't look like a valid ISBN.",
+    "scanFound": "Book found — check the details. Use Fill with AI for anything missing.",
+    "scanNotFound": "We couldn't find ISBN {isbn} in the book catalogues. Take a photo of the cover and AI will fill in the details, or continue and enter them yourself.",
+    "scanLookupFailed": "Lookup failed — fill in the details or try again.",
+    "scanTryPhoto": "Take a cover photo (AI)",
+    "scanContinueManually": "Continue manually"
   },
   "friends": {
     "title": "Friends",

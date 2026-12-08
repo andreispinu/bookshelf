@@ -260,7 +260,22 @@
     "bookUsage": "{count}/{limit} cărți folosite",
     "bookLimitTitle": "Ai atins limita raftului gratuit",
     "bookLimitMessage": "Conturile gratuite pot stoca până la 10 cărți. Fă upgrade pentru a continua să adaugi cărți — doar $1/lună sau $10/an.",
-    "bookLimitUpgrade": "Fă upgrade"
+    "bookLimitUpgrade": "Fă upgrade",
+    "scanBarcode": "Scanează codul de bare",
+    "scanBarcodeDesc": "Scanează ISBN-ul de pe coperta din spate",
+    "scanTitle": "Scanează codul de bare",
+    "scanHint": "Îndreaptă camera spre codul de bare de pe coperta din spate.",
+    "scanStarting": "Se pornește camera…",
+    "scanCameraError": "Camera nu poate fi folosită. Permite accesul la cameră sau introdu ISBN-ul mai jos.",
+    "scanOrType": "Sau introdu ISBN-ul",
+    "scanLookup": "Caută",
+    "scanLooking": "Se caută {isbn}…",
+    "scanInvalid": "Acesta nu pare un ISBN valid.",
+    "scanFound": "Carte găsită — verifică detaliile. Folosește Completează cu AI pentru ce lipsește.",
+    "scanNotFound": "Nu am găsit ISBN-ul {isbn} în cataloagele de cărți. Fotografiază coperta și AI-ul va completa detaliile, sau continuă și introdu-le singur.",
+    "scanLookupFailed": "Căutarea a eșuat — completează detaliile sau încearcă din nou.",
+    "scanTryPhoto": "Fotografiază coperta (AI)",
+    "scanContinueManually": "Continuă manual"
   },
   "friends": {
     "title": "Prieteni",

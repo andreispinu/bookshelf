@@ -462,6 +462,27 @@ Allows users to scan a book cover (and optionally the back cover/verso) to extra
 
 **Error handling:** JSON parse failures and API errors both fall through to an empty form with a sonner toast.
 
+### ISBN barcode scan
+Third option in the "Add a book" dropdown (My Books and Wishlist): **Scan barcode** (`ScanBarcode` icon). Opens `ScanModal` (`app/(dashboard)/books/scan-modal.tsx`), mounted by the parent only while open.
+
+**Flow:**
+1. Rear camera via `getUserMedia` (`facingMode: environment`), live preview with an aiming box; a frame is decoded every 250 ms (EAN-13 only)
+2. **Decoder:** native `BarcodeDetector` when it supports `ean_13` (Android Chrome); otherwise the `barcode-detector/ponyfill` (zxing-wasm) — needed for iPhone Safari/Firefox. Loaded with a dynamic import, so it's a separate chunk
+3. A detected code is validated with `lib/isbn.ts` (`normalizeIsbn`, `isValidIsbn` — ISBN-10 or 978/979 ISBN-13 with check digit), phone vibrates, camera stops
+4. `GET /api/isbn-lookup?isbn=` → on `found`, navigates to the add form (`/books/add` or `/wishlist/add`) with the fields as query params (same prefill mechanism as the AI photo scan); toast suggests Fill with AI for anything missing
+5. **Not found** (common for Romanian/Russian editions): the modal shows "Take a cover photo (AI)" — closes the scanner and opens the existing `PhotoModal` (`onSwitchToPhoto`) — or "Continue manually" (add form with just the ISBN)
+6. Camera denied/unavailable → amber message; a manual ISBN input + "Look up" is always shown below the camera
+
+**Lookup route** (`app/api/isbn-lookup/route.ts`, auth-gated, 6 s timeout per call, all in parallel):
+- **Open Library** `api/books?jscmd=data` → title(+subtitle), authors, publisher, date, cover (`cover.large`)
+- **Open Library edition** `isbn/{isbn}.json` → language (MARC code → `lib/languages.ts` name); author via the work record when the data view has none
+- **Google Books** `volumes?q=isbn:` → description (HTML stripped, ≤1500 chars), language (ISO 639-1), categories mapped to our `CATEGORIES` by keyword rules (`CATEGORY_RULES`). **Keyless requests share a global daily quota and often return 429** — set `GOOGLE_BOOKS_API_KEY` (free, Google Cloud → Books API) for reliable results; without it Google is simply skipped
+- Open Library wins for title/author/publisher/cover; Google fills description/category; returns `{ found: false, isbn }` when no title anywhere
+
+**Self-hosted decoder `.wasm`:** `scripts/copy-zxing-wasm.mjs` copies `zxing-wasm/reader/zxing_reader.wasm` (~0.9 MB) to `public/noprecache/zxing/` (gitignored) via the `predev` / `prebuild` npm scripts; the ponyfill's `locateFile` points there instead of the jsDelivr CDN. `public/noprecache/` is excluded from the PWA precache by next-pwa, so the file is only downloaded when someone opens the scanner.
+
+**i18n:** `books.scan*` keys in en/ro/ru (the Wishlist menu reads its two labels from `books` too).
+
 ### Cover photo from scan
 When a book is added via photo scan, the front cover image is uploaded as the book's cover:
 - Server receives the front cover (already resized to 1024px by the client)
@@ -1702,6 +1723,9 @@ NEXT_PUBLIC_STRIPE_ANNUAL_PRICE_ID=<price_...>
 # PostHog (analytics, EU region) — Vercel type "Config" (public by design)
 NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=<phc_...>
 NEXT_PUBLIC_POSTHOG_HOST=https://eu.i.posthog.com
+
+# Google Books (optional — ISBN scan descriptions/categories; keyless calls hit a shared quota)
+GOOGLE_BOOKS_API_KEY=<optional>
 
 # Resend (transactional email)
 RESEND_API_KEY=<secret — from resend.com dashboard>
