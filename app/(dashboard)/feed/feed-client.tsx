@@ -3,6 +3,8 @@
 import { useState, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
+import Link from 'next/link'
+import { bookPath } from '@/lib/slug'
 import { Heart, MessageCircle, Trash2, BookOpen, BookMarked, ArrowLeftRight, Star } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -72,6 +74,13 @@ function EventIcon({ type }: { type: string }) {
   return <BookOpen className={cls} />
 }
 
+function BookCardWrapper({ href, children }: { href: string | null; children: React.ReactNode }) {
+  const cls = 'mx-4 mb-3 flex items-center gap-3 bg-stone-50 rounded-lg p-3 border border-stone-100'
+  return href
+    ? <Link href={href} className={`${cls} transition-colors hover:bg-stone-100 active:bg-stone-100`}>{children}</Link>
+    : <div className={cls}>{children}</div>
+}
+
 function FeedItem({
   event,
   currentUserId,
@@ -96,6 +105,11 @@ function FeedItem({
   const bookTitle = (event.book?.title ?? meta.title ?? '') as string
   const bookAuthor = (event.book?.author ?? meta.author ?? '') as string
   const coverUrl = (event.book?.cover_url ?? meta.cover_url ?? null) as string | null
+  // Your own name → My Books; a friend's → their shelf. The book → its public
+  // catalogue page (works for any book; it shows the right borrow/own state).
+  // No link when the book has since been deleted (event.book is null).
+  const actorHref = actor ? (actor.id === currentUserId ? '/books' : `/friends/${actor.id}`) : null
+  const bookHref = event.book ? bookPath(event.book.title, event.book.author, event.book.id) : null
 
   async function handleLike() {
     const wasLiked = likedByMe
@@ -146,8 +160,7 @@ function FeedItem({
     }
   }
 
-  function getEventText() {
-    const name = actor?.name ?? 'Someone'
+  function getEventText(name: string) {
     if (event.event_type === 'book_added') return t('bookAdded', { name })
     if (event.event_type === 'book_lent') return t('bookLent', { name })
     if (event.event_type === 'book_borrowed') return t('bookBorrowed', { name })
@@ -156,17 +169,39 @@ function FeedItem({
     return ''
   }
 
+  // Render the translated sentence with the actor's name as a link, wherever
+  // the name sits in the sentence for the current language.
+  function renderEventText() {
+    const name = actor?.name ?? 'Someone'
+    const MARK = '\u0000'
+    const [before, after] = getEventText(MARK).split(MARK)
+    if (after === undefined || !actorHref) return getEventText(name)
+    return (
+      <>
+        {before}
+        <Link href={actorHref} className="font-medium text-stone-800 hover:underline">{name}</Link>
+        {after}
+      </>
+    )
+  }
+
   const rating = meta.rating as number | null | undefined
 
   return (
     <div className="bg-white rounded-xl border border-stone-200 overflow-hidden">
       {/* Header */}
       <div className="flex items-center gap-3 px-4 pt-4 pb-3">
-        <AvatarCircle actor={actor} />
+        {actorHref ? (
+          <Link href={actorHref} aria-label={actor?.name} className="shrink-0">
+            <AvatarCircle actor={actor} />
+          </Link>
+        ) : (
+          <AvatarCircle actor={actor} />
+        )}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 text-sm text-stone-500">
             <EventIcon type={event.event_type} />
-            <span className="text-stone-700">{getEventText()}</span>
+            <span className="text-stone-700">{renderEventText()}</span>
           </div>
           <p className="text-xs text-stone-400 mt-0.5">{timeAgo(event.created_at)}</p>
         </div>
@@ -174,7 +209,7 @@ function FeedItem({
 
       {/* Book card */}
       {bookTitle && (
-        <div className="mx-4 mb-3 flex items-center gap-3 bg-stone-50 rounded-lg p-3 border border-stone-100">
+        <BookCardWrapper href={bookHref}>
           {coverUrl ? (
             <img
               src={coverUrl}
@@ -204,7 +239,7 @@ function FeedItem({
               </div>
             )}
           </div>
-        </div>
+        </BookCardWrapper>
       )}
 
       {/* Actions */}

@@ -135,9 +135,19 @@ npm run build     # production build (webpack, generates service worker)
     /profile            → Account info, subscription status, plan selection
     /friends/[id]       → Friend's bookshelf (read-only)
     /friends/shelf      → All friends' books combined (search + sort + dedup by ISBN/title)
+    /books/currently-reading → Reading progress, ratings, reviews
+    /wishlist           → Wishlist (+ /wishlist/add)
+    /messages           → Direct messages (?with=<userId>)
+    /loans/requests     → Incoming borrow requests
+    /feed               → Friend activity feed
+    /support            → In-app support tickets
   /[username]           → Public profile page (no auth required)
+  /catalog              → Public book catalogue (+ /catalog/[slug]-[uuid] book pages)
+  /marketplace          → Public for-sale listings
+  /admin                → Admin dashboard (email-gated in proxy.ts)
   /subscribe            → Paywall (outside dashboard, no redirect loop)
   / (root)              → Landing page (public, no auth required — NOT a redirect)
+  /api/auth/login, /api/auth/signup → POST — login/signup route handlers (not Server Actions, see Auth conventions)
   /api/users/search     → GET endpoint for user search
   /api/extract-book     → POST multipart image → Claude vision → book data
   /api/stripe/checkout  → POST { priceId } → Stripe Checkout session URL
@@ -146,6 +156,11 @@ npm run build     # production build (webpack, generates service worker)
   /api/username/check   → GET ?username=xxx → { available: boolean } (uses supabaseAdmin)
   /api/notifications    → GET last 20 notifications | PATCH mark read
   /api/upload-book-cover → POST multipart image → resize 600px → Supabase Storage → { cover_url }
+  /api/isbn-lookup      → GET ?isbn= → Open Library + Google Books lookup for the barcode scanner (auth)
+  /api/push/subscribe   → POST save / DELETE remove this device's Web Push subscription (auth)
+  /api/borrow-requests  → GET incoming | POST create | PATCH approve/reject
+  /api/sale-requests    → GET/POST, /[id] PATCH accept/decline/complete
+  /api/marketplace      → GET public for-sale listings (filters + pagination)
   /api/read-with-ai/generate → POST { readingId, bookId } → Claude generates 10-20 insights
   /api/cron/deliver-insights → GET (cron, 08:00 UTC) — delivers one insight/day per active reading
   /api/cron/message-digest   → GET (cron, 18:00 UTC) — sends daily unread message digest emails
@@ -172,6 +187,8 @@ npm run build     # production build (webpack, generates service worker)
 /types/index.ts         → Book, Profile, Friendship, Friend, LoanWithDetails
 /supabase/migration.sql → Full DB schema + RLS policies + trigger
 /lib/stripe.ts          → Lazy Stripe singleton (getStripe())
+/lib/push.ts            → sendPushToUser() (Web Push / VAPID); /lib/push-messages.ts → localized push triggers
+/worker/index.js        → Custom service-worker code (push + notificationclick), bundled by next-pwa
 proxy.ts                → Session refresh + route protection (Next.js 16)
 ```
 
@@ -553,7 +570,7 @@ Route: `/profile` — account info and subscription management.
 3. **Plans** — two cards (Monthly $1/mo, Annual $10/yr with "Best value" badge), both "Get unlimited". Subscribe buttons call `/api/stripe/checkout`. Buttons are disabled while subscribed; the current plan shows "Current plan".
 4. **Password** — change password form (see "Change password (logged in)" under Auth conventions)
 
-The page also renders Public Profile / username, Location, Language, and Notifications sections (each documented in its own feature section).
+The page also renders Public Profile / username, Location, Language, and Notifications (push switch + email toggles) sections (each documented in its own feature section).
 
 **Files:**
 - `app/(dashboard)/profile/page.tsx` — server component, fetches full profile + passes price IDs from server env
@@ -1108,6 +1125,8 @@ Transactional emails are sent via **Resend** (domain: bookshelf.name, from: nore
 
 ### Push notifications (PWA, Web Push)
 Native push notifications via the **Web Push API with VAPID keys** (`web-push` package) — no third-party push service.
+
+**Status:** live in production since Dec 2026 — `add-push-subscriptions.sql` has been run and the three VAPID vars are set in Vercel Production. The VAPID public key is inlined into the client bundle at build time, so changing it requires a redeploy, and **rotating the keys invalidates every existing subscription** (users must re-enable the switch) — don't regenerate them casually.
 
 **Opt-in:** `/profile` → Notifications → "Push notifications on this device" (`profile/push-toggle.tsx`). Per device/browser: `Notification.requestPermission()` → `navigator.serviceWorker.ready` → `pushManager.subscribe({ userVisibleOnly, applicationServerKey: NEXT_PUBLIC_VAPID_PUBLIC_KEY })` → `POST /api/push/subscribe`. Off → `DELETE` + `unsubscribe()`. Shows hints instead of the switch for: iPhone/iPad not installed to the Home Screen (iOS 16.4+ only supports push for installed PWAs), permission denied, unsupported browser. **Only works in production builds** — the service worker is disabled in `npm run dev`.
 
@@ -1827,6 +1846,7 @@ Prefer the semantic tokens (`bg-parchment`, `text-ink`, `border-linen`, `text-wa
 
 - Package: `@ducanh2912/next-pwa` (maintained fork of next-pwa, supports Next.js 13+)
 - Service worker is generated at build time into `public/sw.js` — this file is gitignored
+- **Custom SW code** lives in `worker/index.js` (Web Push `push` + `notificationclick` handlers). next-pwa bundles it to `public/worker-<hash>.js` (gitignored, also ESLint-ignored) and `importScripts` it from `sw.js` — no config needed. Add any future SW event listeners there, in plain JS.
 - PWA is disabled in development (`disable: process.env.NODE_ENV === 'development'`)
 - Icons: `public/icon-192x192.png`, `icon-512x512.png`, `apple-touch-icon.png` — generated by `scripts/generate-icons.mjs` (see **Icons** under Design System). The old `public/icons/` folder is superseded.
 - Manifest: `public/manifest.json` — theme/background color `#2c1a0e` (ink), start URL `/books`
