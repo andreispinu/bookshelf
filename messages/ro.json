@@ -275,7 +275,13 @@
     "scanNotFound": "Nu am găsit ISBN-ul {isbn} în cataloagele de cărți. Fotografiază coperta și AI-ul va completa detaliile, sau continuă și introdu-le singur.",
     "scanLookupFailed": "Căutarea a eșuat — completează detaliile sau încearcă din nou.",
     "scanTryPhoto": "Fotografiază coperta (AI)",
-    "scanContinueManually": "Continuă manual"
+    "scanContinueManually": "Continuă manual",
+    "fillWithAIButton": "Completează restul cu AI",
+    "fillWithAILoading": "Se caută cartea…",
+    "fillWithAIHint": "Scrie titlul (și autorul, dacă îl știi) — AI-ul completează restul.",
+    "fillNotFound": "Nu s-a putut găsi cartea — completează manual",
+    "fillAmbiguous": "Adaugă mai multe detalii la titlu pentru rezultate mai bune",
+    "fillDone": "Câmpuri completate de AI — verifică înainte de salvare"
   },
   "friends": {
     "title": "Prieteni",

@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-import { Sparkles, Loader2 } from 'lucide-react'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -23,6 +22,7 @@ import { CATEGORIES } from '@/lib/categories'
 import { LANGUAGES } from '@/lib/languages'
 import { translateCategory } from '@/lib/translate-category'
 import posthog from 'posthog-js'
+import FillWithAIButton from '@/components/fill-with-ai-button'
 
 export default function AddBookForm() {
   const t = useTranslations('books')
@@ -38,7 +38,8 @@ export default function AddBookForm() {
   const [showBookLimit, setShowBookLimit] = useState(false)
   const [pendingFormData, setPendingFormData] = useState<FormData | null>(null)
 
-  const [coverFailed, setCoverFailed] = useState(false)
+  // URL of the cover that failed to load; a new cover_url is retried automatically.
+  const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null)
 
   const [fields, setFields] = useState({
     title:       searchParams.get('title')       ?? '',
@@ -60,15 +61,12 @@ export default function AddBookForm() {
     }
   }, [searchParams])
 
-  // Reset cover error state whenever cover_url changes
-  useEffect(() => { setCoverFailed(false) }, [fields.cover_url])
-
   function set(key: keyof typeof fields, value: string) {
     setFields(prev => ({ ...prev, [key]: value }))
   }
 
   function handleCoverError() {
-    setCoverFailed(true)
+    setFailedCoverUrl(fields.cover_url)
   }
 
   async function handleFillWithAI() {
@@ -83,21 +81,16 @@ export default function AddBookForm() {
       })
       const data = await res.json()
 
-      if (data.error === 'not_found') {
-        toast.error("Couldn't find this book — please fill in manually")
+      if (data.error === 'not_found' || !data.suggested) {
+        toast.error(t('fillNotFound'))
         return
       }
       if (data.error === 'ambiguous') {
-        toast.error("Add more details to the title for better results")
-        return
-      }
-      if (!data.suggested) {
-        toast.error("Couldn't find this book — please fill in manually")
+        toast.error(t('fillAmbiguous'))
         return
       }
 
       const s = data.suggested as Record<string, string | null>
-      console.log('[Fill with AI] suggested:', s)
       // Only fill empty fields
       setFields(prev => ({
         title:       prev.title,
@@ -111,9 +104,9 @@ export default function AddBookForm() {
         language:    prev.language    || s.language    || '',
       }))
       posthog.capture('book_details_filled_with_ai')
-      toast.success("Fields filled by AI — review before saving")
+      toast.success(t('fillDone'))
     } catch {
-      toast.error("Couldn't find this book — please fill in manually")
+      toast.error(t('fillNotFound'))
     } finally {
       setFillLoading(false)
     }
@@ -159,6 +152,7 @@ export default function AddBookForm() {
     }
   }
 
+  const coverFailed = failedCoverUrl === fields.cover_url
   const canFill = fields.title.trim().length >= 3
 
   return (
@@ -193,25 +187,7 @@ export default function AddBookForm() {
             )}
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="title" className="text-stone-700">{t('titleField')} <span className="text-red-500">*</span></Label>
-                <button
-                  type="button"
-                  onClick={handleFillWithAI}
-                  disabled={!canFill || fillLoading}
-                  className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md transition-all ${
-                    canFill
-                      ? 'text-stone-600 hover:text-stone-900 hover:bg-stone-100 cursor-pointer'
-                      : 'text-stone-300 cursor-default'
-                  }`}
-                >
-                  {fillLoading
-                    ? <Loader2 className="h-3 w-3 animate-spin" />
-                    : <Sparkles className="h-3 w-3" />
-                  }
-                  Fill with AI
-                </button>
-              </div>
+              <Label htmlFor="title" className="text-stone-700">{t('titleField')} <span className="text-red-500">*</span></Label>
               <Input id="title" name="title" value={fields.title} onChange={e => set('title', e.target.value)}
                 placeholder="e.g. The Name of the Wind" required
                 className="border-stone-200 focus-visible:ring-stone-400" />
@@ -222,6 +198,7 @@ export default function AddBookForm() {
                 placeholder="e.g. Patrick Rothfuss" required
                 className="border-stone-200 focus-visible:ring-stone-400" />
             </div>
+            <FillWithAIButton canFill={canFill} loading={fillLoading} onClick={handleFillWithAI} />
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="publisher" className="text-stone-700">

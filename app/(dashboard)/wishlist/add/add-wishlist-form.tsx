@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-import { Sparkles, Loader2 } from 'lucide-react'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -24,6 +23,7 @@ import { LANGUAGES } from '@/lib/languages'
 import { translateCategory } from '@/lib/translate-category'
 import type { FriendMatch } from '@/types'
 import posthog from 'posthog-js'
+import FillWithAIButton from '@/components/fill-with-ai-button'
 
 function initials(name: string) {
   return name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase()
@@ -156,23 +156,9 @@ export default function AddWishlistForm() {
         </CardHeader>
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4">
-            {/* Title + Fill with AI */}
+            {/* Title */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="title" className="text-stone-700">{t('titleField')}</Label>
-                <button
-                  type="button"
-                  disabled={titleTooShort || fillLoading}
-                  onClick={handleFillWithAI}
-                  className="flex items-center gap-1 text-xs text-stone-500 hover:text-stone-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                >
-                  {fillLoading
-                    ? <Loader2 className="h-3 w-3 animate-spin" />
-                    : <Sparkles className="h-3 w-3" />
-                  }
-                  {t('fillWithAI')}
-                </button>
-              </div>
+              <Label htmlFor="title" className="text-stone-700">{t('titleField')}</Label>
               <Input
                 id="title"
                 value={fields.title}
@@ -195,6 +181,7 @@ export default function AddWishlistForm() {
                 className="border-stone-200 focus-visible:ring-stone-400"
               />
             </div>
+            <FillWithAIButton canFill={!titleTooShort} loading={fillLoading} onClick={handleFillWithAI} />
 
             {/* ISBN */}
             <div className="space-y-1.5">

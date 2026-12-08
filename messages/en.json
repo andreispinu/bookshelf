@@ -275,7 +275,13 @@
     "scanNotFound": "We couldn't find ISBN {isbn} in the book catalogues. Take a photo of the cover and AI will fill in the details, or continue and enter them yourself.",
     "scanLookupFailed": "Lookup failed — fill in the details or try again.",
     "scanTryPhoto": "Take a cover photo (AI)",
-    "scanContinueManually": "Continue manually"
+    "scanContinueManually": "Continue manually",
+    "fillWithAIButton": "Fill in the rest with AI",
+    "fillWithAILoading": "Looking up the book…",
+    "fillWithAIHint": "Type the title (and author, if you know it) — AI fills in the rest.",
+    "fillNotFound": "Couldn't find this book — please fill in manually",
+    "fillAmbiguous": "Add more details to the title for better results",
+    "fillDone": "Fields filled by AI — review before saving"
   },
   "friends": {
     "title": "Friends",
