@@ -141,3 +141,42 @@ export async function getAllBooksForSitemap(): Promise<
   if (error) return []
   return data ?? []
 }
+
+// What the viewer can do with a catalogue book's borrow CTA. Server-only
+// (supabaseAdmin); the owner's id never leaves the server.
+export type CatalogBorrowState =
+  | { kind: 'own' }
+  | { kind: 'lent_out' }
+  | { kind: 'sell_only' }
+  | { kind: 'pending' }
+  | { kind: 'can_request'; isFriend: boolean }
+
+export async function getCatalogBorrowState(bookId: string, userId: string): Promise<CatalogBorrowState | null> {
+  const { data: book } = await supabaseAdmin
+    .from('books')
+    .select('user_id, status, availability_mode')
+    .eq('id', bookId)
+    .maybeSingle()
+  if (!book) return null
+  if (book.user_id === userId) return { kind: 'own' }
+  if (book.availability_mode === 'sell_only') return { kind: 'sell_only' }
+  if (book.status !== 'available') return { kind: 'lent_out' }
+
+  const [{ data: pending }, { data: friendship }] = await Promise.all([
+    supabaseAdmin
+      .from('borrow_requests')
+      .select('id')
+      .eq('book_id', bookId)
+      .eq('requester_id', userId)
+      .eq('status', 'pending')
+      .maybeSingle(),
+    supabaseAdmin
+      .from('friendships')
+      .select('id')
+      .eq('status', 'accepted')
+      .or(`and(requester_id.eq.${userId},addressee_id.eq.${book.user_id}),and(requester_id.eq.${book.user_id},addressee_id.eq.${userId})`)
+      .maybeSingle(),
+  ])
+  if (pending) return { kind: 'pending' }
+  return { kind: 'can_request', isFriend: !!friendship }
+}

@@ -33,9 +33,28 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
 
   const body = await request.json()
-  const { bookId, ownerId, message, requestedDays } = body
-  if (!bookId || !ownerId) {
+  const { bookId, message, requestedDays } = body
+  if (!bookId) {
     return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
+  }
+
+  // The owner is always derived from the book (callers from /catalog never know
+  // it; a client-sent ownerId, if any, must match).
+  const { data: book } = await supabaseAdmin
+    .from('books')
+    .select('id, title, author, cover_url, user_id, status, availability_mode')
+    .eq('id', bookId)
+    .maybeSingle()
+  if (!book) return NextResponse.json({ error: 'Book not found' }, { status: 404 })
+  const ownerId: string = book.user_id
+  if (body.ownerId && body.ownerId !== ownerId) {
+    return NextResponse.json({ error: 'Invalid owner' }, { status: 400 })
+  }
+  if (ownerId === user.id) {
+    return NextResponse.json({ error: "You can't borrow your own book" }, { status: 400 })
+  }
+  if (book.status !== 'available' || book.availability_mode === 'sell_only') {
+    return NextResponse.json({ error: 'This book is not available to borrow right now' }, { status: 409 })
   }
 
   // Check for existing pending request
@@ -50,13 +69,6 @@ export async function POST(request: NextRequest) {
   if (existing) {
     return NextResponse.json({ error: 'You already have a pending request for this book' }, { status: 409 })
   }
-
-  // Fetch book details for the message card
-  const { data: book } = await supabaseAdmin
-    .from('books')
-    .select('id, title, author, cover_url')
-    .eq('id', bookId)
-    .single()
 
   const { data: req, error } = await supabaseAdmin
     .from('borrow_requests')
@@ -98,20 +110,40 @@ export async function POST(request: NextRequest) {
     book_id: bookId,
   })
 
-  // Fire-and-forget email to the book owner
-  ;(async () => {
+  // Not friends yet (e.g. a request from the public /catalog)? Also send the
+  // owner a friend request, so lending happens between connected users. The
+  // on_friend_request DB trigger creates the owner's notification.
+  let friendRequestSent = false
+  const { data: friendship } = await supabaseAdmin
+    .from('friendships')
+    .select('id')
+    .or(`and(requester_id.eq.${user.id},addressee_id.eq.${ownerId}),and(requester_id.eq.${ownerId},addressee_id.eq.${user.id})`)
+    .maybeSingle()
+  if (!friendship) {
+    const { error: friendError } = await supabaseAdmin
+      .from('friendships')
+      .insert({ requester_id: user.id, addressee_id: ownerId, status: 'pending' })
+    if (friendError) console.error('[borrow-requests] friend request insert failed', friendError)
+    else friendRequestSent = true
+  }
+
+  // Email the book owner — awaited: an un-awaited send is dropped on serverless.
+  try {
     const [requesterProfile, ownerAuth] = await Promise.all([
       supabaseAdmin.from('profiles').select('name').eq('id', user.id).single(),
       supabaseAdmin.auth.admin.getUserById(ownerId),
     ])
     const requesterName = requesterProfile.data?.name
     const ownerEmail = ownerAuth.data?.user?.email
-    if (!requesterName || !ownerEmail) return
-    const { subject, html } = borrowRequestEmail(requesterName, book?.title ?? '', message?.trim() || null)
-    await sendEmail({ to: ownerEmail, subject, html })
-  })().catch(console.error)
+    if (requesterName && ownerEmail) {
+      const { subject, html } = borrowRequestEmail(requesterName, book.title ?? '', message?.trim() || null)
+      await sendEmail({ to: ownerEmail, subject, html })
+    }
+  } catch (err) {
+    console.error('[borrow-requests] owner email failed', err)
+  }
 
-  return NextResponse.json({ request: req })
+  return NextResponse.json({ request: req, friendRequestSent })
 }
 
 export async function PATCH(request: NextRequest) {

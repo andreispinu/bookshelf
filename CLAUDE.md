@@ -937,7 +937,7 @@ RLS: participant read, requester insert, owner update.
 
 **Notification types added:** `borrow_request` (→ `/loans/requests`), `borrow_approved` (→ `/loans?tab=requests`), `borrow_rejected` (→ `/loans?tab=requests`), `new_message` (→ `/messages?with={actorId}`)
 
-**API route:** `app/api/borrow-requests/route.ts` — GET pending incoming, POST create, PATCH approve/reject. Uses `supabaseAdmin` for all DB operations. POST always inserts a `borrow_request` JSON card into `messages`; PATCH always inserts a `borrow_response` JSON card. PATCH with `action = 'approve'` also sends a fire-and-forget approval email to the requester (see Email notifications).
+**API route:** `app/api/borrow-requests/route.ts` — GET pending incoming, POST create, PATCH approve/reject. **POST derives the owner from the book** (`ownerId` from the client is optional and must match), rejects own books and books that are lent out or `sell_only`, and — when requester and owner aren't connected yet (e.g. a request from `/catalog`) — also inserts a pending `friendships` row (requester → owner; the DB trigger notifies the owner); returns `{ request, friendRequestSent }`. The owner email is awaited. Uses `supabaseAdmin` for all DB operations. POST always inserts a `borrow_request` JSON card into `messages`; PATCH always inserts a `borrow_response` JSON card. PATCH with `action = 'approve'` also sends a fire-and-forget approval email to the requester (see Email notifications).
 
 **Files:**
 - `app/(dashboard)/friends/[id]/borrow-button.tsx` — modal with book props (bookId, bookTitle, ownerId)
@@ -1678,7 +1678,7 @@ Product analytics, error tracking and AI-call observability via **PostHog, EU re
 |-------|-------|-----------|
 | `book_details_filled_with_ai` | `books/add/add-book-form.tsx` | — |
 | `book_finished` / `book_read_again` | `books/currently-reading/reading-client.tsx` | `rating` |
-| `borrow_request_sent` | `friends/[id]/borrow-button.tsx`, `wishlist/add/add-wishlist-form.tsx` | `source` (`friend_shelf` / `wishlist_friend_match`), `requested_days` |
+| `borrow_request_sent` | `friends/[id]/borrow-button.tsx` (also used by `/catalog`), `wishlist/add/add-wishlist-form.tsx` | `source` (`friend_shelf` / `catalog` / `wishlist_friend_match`), `requested_days` |
 | `borrow_request_approved` / `borrow_request_rejected` | `loans/requests/requests-client.tsx` | `approved_days` |
 | `friend_invitation_sent` / `friend_request_sent` | `friends/invite-section.tsx` | — |
 | `subscription_checkout_started` | `profile/profile-client.tsx` | `plan` |
@@ -1919,13 +1919,21 @@ A public, no-auth, crawler-oriented catalogue of **all** books across all users 
 
 **Pages:**
 - **`app/catalog/page.tsx`** (`revalidate = 300`) — paginated index, 48/page. All filters are crawlable `<a>` links (no client-side JS filtering): `?category=` (exact, validated against `CATEGORIES`), `?status=available|all`, `?author=` (exact), `?page=N`. **Indexing:** only the plain index, category pages and their pagination are indexable (self-canonical). Any URL with `?author=` or `?status=available` returns `robots: noindex, follow` and no canonical — these near-duplicate views (most authors have one book; almost every book is available) made up ~660 "Duplicate, Google chose different canonical than user" entries in Search Console. Don't make them indexable again without giving them distinct content. `h1` = "Biblioteca BookShelf — {total} cărți disponibile", category pills wrap (`flex flex-wrap`), numbered prev/next pagination, filter-aware self-canonical, `CollectionPage` JSON-LD (`hasPart` = books on the page).
-- **`app/catalog/[id]/page.tsx`** (`revalidate = 3600`, `generateStaticParams` = top 500 by `created_at`, each at its slug URL) — localized breadcrumb, `next/image` cover (`priority`, 300×450, `unoptimized`), author link → `/catalog?author=`, category + status badges, owner location (omitted if none), publisher · year · language line, full **description** block, amber CTA → `/login`, related-books strip (`getBooksByCategory`). JSON-LD array: **`Book`** (`offers` InStock/OutOfStock price 0 RON; `url`, `description`, `inLanguage`, `datePublished`, `publisher`, `isbn`, `image` added when present) + **`BreadcrumbList`** (Home → Catalog → book). `notFound()` for unknown/missing ids.
+- **`app/catalog/[id]/page.tsx`** (`revalidate = 3600`, `generateStaticParams` = top 500 by `created_at`, each at its slug URL) — localized breadcrumb, `next/image` cover (`priority`, 300×450, `unoptimized`), author link → `/catalog?author=`, category + status badges, owner location (omitted if none), publisher · year · language line, full **description** block, borrow CTA (`borrow-cta.tsx`, see below), related-books strip (`getBooksByCategory`). JSON-LD array: **`Book`** (`offers` InStock/OutOfStock price 0 RON; `url`, `description`, `inLanguage`, `datePublished`, `publisher`, `isbn`, `image` added when present) + **`BreadcrumbList`** (Home → Catalog → book). `notFound()` for unknown/missing ids.
 - **`app/catalog/catalog-book-card.tsx`** — shared presentational card (landing card style, `next/image` with `unoptimized`).
 - **`app/site-footer.tsx`** — shared public footer (mirrors landing footer, localized), used by `/catalog` pages. Header is the existing `LandingNav` (locale + `isLoggedIn`).
 
 **DB helpers** (`lib/db/books.ts`, all `supabaseAdmin`, server-only — never import into client components): `getPublicBooks({page,category,status,author})` → `{books,total}`; `getPublicBook(id)` (+ description/publisher/year/language and owner city/country); `getBooksByCategory(category,excludeId,limit)`; `getAllBooksForSitemap()` (id+title+author+created_at, for slug URLs). Exported types `PublicBookCard`, `PublicBookDetail`.
 
 **Landing integration** (`app/page.tsx` + `recently-added-client.tsx`): added an `ItemList` JSON-LD (numberOfItems = total book count, first 10 as `ListItem`s → `/catalog/[id]`) and a "view all N books" link (`landing.recentlyViewAll`, EN/RO/RU) below the existing grid. **No visual/ISR change** to the recently-added section itself.
+
+**Borrow from the catalogue** (`app/catalog/[id]/borrow-cta.tsx`): the amber box on a book page adapts to the viewer. State comes from `getCatalogBorrowState(bookId, userId)` in `lib/db/books.ts` (server-only; the owner's id is never sent to the browser):
+- logged out → "Create an account" / "Log in" links to `/signup?next=…` / `/login?next=…` (both forms honour a safe relative `next` and keep it when switching between them)
+- `own` → link to `/books/[id]`; `lent_out` / `sell_only` (→ Marketplace link) → message only; `pending` (or just sent) → "Open Messages"
+- `can_request` → the shared `BorrowButton` (`friends/[id]/borrow-button.tsx`, `source="catalog"`, no `ownerId`); if `isFriend` is false a note says the owner also gets a friend request
+Any logged-in user can request any lendable book (product decision Dec 2026) — the request opens a chat with the owner, so the owner's identity is revealed to requesters.
+
+**Home page cards** (`recently-added-client.tsx`) link to each book's catalogue page (`bookPath`).
 
 **Freshness:** `addBook()` / `addBookForce()` call `revalidatePath('/catalog')` (alongside `/` and `/books`).
 

@@ -5,7 +5,8 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { getTranslations, getLocale } from 'next-intl/server'
 import { createClient } from '@/lib/supabase-server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
-import { getPublicBook, getBooksByCategory } from '@/lib/db/books'
+import { getPublicBook, getBooksByCategory, getCatalogBorrowState } from '@/lib/db/books'
+import BorrowCta from './borrow-cta'
 import { translateCategory } from '@/lib/translate-category'
 import { getCategoryColor } from '@/lib/category-color'
 import { SITE_URL } from '@/lib/site'
@@ -86,6 +87,7 @@ export default async function CatalogBookPage({
     getTranslations('categories'),
     getLocale(),
   ])
+  const borrowState = user ? await getCatalogBorrowState(book.id, user.id) : null
   const categoryLabel = book.category ? translateCategory(book.category, tCat) : null
   const available = book.status === 'available'
 
@@ -221,18 +223,13 @@ export default async function CatalogBookPage({
               <p className="text-sm text-walnut-mid">ISBN: {book.isbn}</p>
             )}
 
-            {/* CTA */}
-            <div className="mt-2 rounded-xl border border-amber/30 bg-amber-pale px-6 py-5">
-              <p className="font-serif text-lg text-ink-light mb-3">
-                {t('ctaHeading')}
-              </p>
-              <Link
-                href="/login"
-                className="inline-block px-5 py-2.5 rounded-md bg-ink text-parchment text-sm font-medium hover:bg-ink-light transition-colors"
-              >
-                {t('ctaButton')}
-              </Link>
-            </div>
+            {/* Borrow CTA — login/signup for visitors, request to borrow for members */}
+            <BorrowCta
+              state={borrowState}
+              bookId={book.id}
+              bookTitle={book.title}
+              path={bookPath(book.title, book.author, book.id)}
+            />
           </div>
         </div>
 

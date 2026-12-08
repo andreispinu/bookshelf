@@ -11,10 +11,16 @@ const DURATION_OPTIONS = [7, 14, 30, 60]
 type Props = {
   bookId: string
   bookTitle: string
-  ownerId: string
+  /** Optional: the API derives the owner from the book (the public catalogue never knows it). */
+  ownerId?: string
+  /** Analytics source for the borrow_request_sent event. */
+  source?: string
+  /** Replaces the default small outline trigger button styling. */
+  triggerClassName?: string
+  onSent?: () => void
 }
 
-export default function BorrowButton({ bookId, bookTitle, ownerId }: Props) {
+export default function BorrowButton({ bookId, bookTitle, ownerId, source = 'friend_shelf', triggerClassName, onSent }: Props) {
   const t = useTranslations('loans')
   const tc = useTranslations('common')
   const [open, setOpen] = useState(false)
@@ -48,11 +54,12 @@ export default function BorrowButton({ bookId, bookTitle, ownerId }: Props) {
         return
       }
       posthog.capture('borrow_request_sent', {
-        source: 'friend_shelf',
+        source,
         requested_days: requestedDays,
       })
       toast.success(t('borrowRequestSent'))
       handleClose()
+      onSent?.()
     } catch {
       toast.error(tc('somethingWentWrong'))
     } finally {
@@ -65,7 +72,7 @@ export default function BorrowButton({ bookId, bookTitle, ownerId }: Props) {
       <Button
         size="sm"
         variant="outline"
-        className="border-stone-300 text-stone-700 hover:bg-stone-50 shrink-0"
+        className={triggerClassName ?? 'border-stone-300 text-stone-700 hover:bg-stone-50 shrink-0'}
         onClick={() => setOpen(true)}
       >
         {t('requestToBorrow')}
@@ -78,7 +85,7 @@ export default function BorrowButton({ bookId, bookTitle, ownerId }: Props) {
         >
           <div className="w-full max-w-sm rounded-2xl bg-white shadow-xl p-6">
             <h3 className="font-semibold text-stone-800 text-base mb-1">{t('requestToBorrow')}</h3>
-            <p className="text-sm text-stone-500 mb-4 truncate">"{bookTitle}"</p>
+            <p className="text-sm text-stone-500 mb-4 truncate">&ldquo;{bookTitle}&rdquo;</p>
 
             {/* Duration selector */}
             <label className="block text-xs font-medium text-stone-600 mb-1.5">

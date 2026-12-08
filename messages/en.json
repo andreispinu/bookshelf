@@ -878,7 +878,17 @@
     "notFoundTitle": "Book not found — BookShelf",
     "availableIn": "Available in:",
     "ctaHeading": "Want to borrow this book?",
-    "ctaButton": "Sign in to BookShelf",
-    "relatedHeading": "More books in {category}"
+    "relatedHeading": "More books in {category}",
+    "ctaLoggedOutText": "Create an account or log in to send the owner a borrow request.",
+    "ctaSignUp": "Create an account",
+    "ctaLogIn": "Log in",
+    "ctaOwnBook": "This book is on your shelf.",
+    "ctaViewInMyBooks": "View in My Books",
+    "ctaLentOut": "This book is currently lent out. Check back later.",
+    "ctaSellOnly": "The owner is selling this book, not lending it.",
+    "ctaViewMarketplace": "See the Marketplace",
+    "ctaPending": "You've requested this book. The owner will reply in Messages.",
+    "ctaOpenMessages": "Open Messages",
+    "ctaFriendNote": "You're not friends with the owner yet — they'll also get a friend request from you."
   }
 }

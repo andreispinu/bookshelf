@@ -5,10 +5,12 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { translateCategory } from '@/lib/translate-category'
 import { getCategoryColor } from '@/lib/category-color'
+import { bookPath } from '@/lib/slug'
 
 type Book = {
   id: string
   title: string
+  author: string
   cover_url: string | null
   category: string | null
   status: string
@@ -74,7 +76,11 @@ export default function RecentlyAddedClient({ books, categoryCounts, totalCount 
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           {displayed.map((book, i) => (
-            <div key={book.id} className="bg-white rounded-xl border border-stone-200 p-3 flex flex-col gap-2">
+            <Link
+              key={book.id}
+              href={bookPath(book.title, book.author, book.id)}
+              className="group bg-white rounded-xl border border-stone-200 p-3 flex flex-col gap-2 transition-all hover:border-stone-300 hover:shadow-sm"
+            >
               <div
                 className="w-full rounded-lg overflow-hidden flex items-center justify-center"
                 style={book.cover_url ? { aspectRatio: '2/3', backgroundColor: '#f5e6d0' } : { aspectRatio: '2/3', backgroundColor: getCategoryColor(book.category) }}
@@ -82,11 +88,11 @@ export default function RecentlyAddedClient({ books, categoryCounts, totalCount 
                 {book.cover_url
                   // First row (up to 5 covers) is above the fold and an LCP
                   // candidate — load eagerly with high priority; lazy-load the rest.
-                  ? <img src={book.cover_url} alt={book.title} className="w-full h-full object-cover" loading={i < 5 ? 'eager' : 'lazy'} fetchPriority={i < 5 ? 'high' : 'auto'} />
+                  ? <img src={book.cover_url} alt={book.title} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" loading={i < 5 ? 'eager' : 'lazy'} fetchPriority={i < 5 ? 'high' : 'auto'} />
                   : <span className="px-2 font-serif text-xs text-parchment/85 text-center leading-snug line-clamp-3">{book.title}</span>
                 }
               </div>
-              <p className="text-sm font-medium text-stone-800 leading-snug line-clamp-2">{book.title}</p>
+              <p className="text-sm font-medium text-stone-800 leading-snug line-clamp-2 group-hover:underline underline-offset-2">{book.title}</p>
               {book.category && (
                 <span className="inline-block text-[10px] font-medium text-stone-500 bg-stone-100 rounded-full px-2 py-0.5 self-start">
                   {translateCategory(book.category, tCat)}
@@ -99,7 +105,7 @@ export default function RecentlyAddedClient({ books, categoryCounts, totalCount 
               }`}>
                 {book.status === 'available' ? t('bookAvailable') : t('bookLentOut')}
               </span>
-            </div>
+            </Link>
           ))}
         </div>
 

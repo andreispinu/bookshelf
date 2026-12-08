@@ -9,6 +9,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 
+// Only same-site relative paths (no open redirect), e.g. /catalog/<book> from a borrow CTA.
+function safeNext(raw: string | null): string | null {
+  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : null
+}
+
 // Name + email survive an unexpected reload (never the password).
 const DRAFT_KEY = 'bs_signup_draft'
 const DRAFT_FIELDS = ['first_name', 'last_name', 'email'] as const
@@ -20,6 +25,12 @@ export default function SignupPage() {
   const formRef = useRef<HTMLFormElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  // Read after mount (window isn't available during SSR); used for the post-signup target and the Sign in link.
+  const [next, setNext] = useState<string | null>(null)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the URL on mount
+    setNext(safeNext(new URLSearchParams(window.location.search).get('next')))
+  }, [])
 
   // Restore a saved draft into the (uncontrolled) inputs.
   useEffect(() => {
@@ -80,7 +91,7 @@ export default function SignupPage() {
       }
       router.push('/friends')
     } else {
-      router.push('/books')
+      router.push(next ?? '/books')
     }
     router.refresh()
   }
@@ -152,7 +163,7 @@ export default function SignupPage() {
           </Button>
           <p className="text-sm text-stone-500 text-center">
             {t('alreadyHaveAccount')}{' '}
-            <Link href="/login" className="text-stone-800 underline underline-offset-2">
+            <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="text-stone-800 underline underline-offset-2">
               {t('signIn')}
             </Link>
           </p>

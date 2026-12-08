@@ -878,7 +878,17 @@
     "notFoundTitle": "Carte negăsită — BookShelf",
     "availableIn": "Disponibilă în:",
     "ctaHeading": "Vrei să împrumuți această carte?",
-    "ctaButton": "Conectează-te pe BookShelf",
-    "relatedHeading": "Mai multe cărți din {category}"
+    "relatedHeading": "Mai multe cărți din {category}",
+    "ctaLoggedOutText": "Creează un cont sau conectează-te pentru a-i trimite proprietarului o cerere de împrumut.",
+    "ctaSignUp": "Creează un cont",
+    "ctaLogIn": "Conectează-te",
+    "ctaOwnBook": "Această carte este pe raftul tău.",
+    "ctaViewInMyBooks": "Vezi în Cărțile mele",
+    "ctaLentOut": "Această carte este împrumutată acum. Revino mai târziu.",
+    "ctaSellOnly": "Proprietarul vinde această carte, nu o împrumută.",
+    "ctaViewMarketplace": "Vezi Marketplace-ul",
+    "ctaPending": "Ai cerut această carte. Proprietarul îți va răspunde în Mesaje.",
+    "ctaOpenMessages": "Deschide Mesajele",
+    "ctaFriendNote": "Nu ești încă prieten cu proprietarul — va primi și o cerere de prietenie de la tine."
   }
 }

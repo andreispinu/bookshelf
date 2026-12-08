@@ -91,7 +91,7 @@ function LoginForm() {
           </Button>
           <p className="text-sm text-stone-500 text-center">
             {t('noAccount')}{' '}
-            <Link href="/signup" className="text-stone-800 underline underline-offset-2">
+            <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : '/signup'} className="text-stone-800 underline underline-offset-2">
               {t('signUp')}
             </Link>
           </p>
