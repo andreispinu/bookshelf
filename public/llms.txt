@@ -1,6 +1,6 @@
 # BookShelf
 
-> BookShelf is a free web app and Progressive Web App (PWA) for cataloging your personal book library and sharing books with friends.
+> BookShelf is a web app and Progressive Web App (PWA) for cataloging your personal book library and sharing books with friends. Free for up to 10 books; unlimited for $1/month or $10/year.
 
 ## What it does
 - Add books from your home library by photographing the cover, scanning the ISBN, or typing manually
@@ -15,7 +15,7 @@
 People who own physical books and want to organize, share, and lend them to friends.
 
 ## Pricing
-- Free forever: up to 10 books
+- Free plan: up to 10 books, all features
 - Unlimited: $1/month or $10/year
 - No ads, no data selling
 

@@ -60,13 +60,13 @@ export const metadata: Metadata = {
     url: "https://www.bookshelf.name",
     title: "BookShelf — Your personal library, shared with friends",
     description:
-      "A free app to catalogue the books you own, lend and borrow with friends, and track your reading.",
+      "An app to catalogue the books you own, lend and borrow with friends, and track your reading. Start free with up to 10 books.",
   },
   twitter: {
     card: "summary_large_image",
     title: "BookShelf — Your personal library, shared with friends",
     description:
-      "A free app to catalogue the books you own, lend and borrow with friends, and track your reading.",
+      "An app to catalogue the books you own, lend and borrow with friends, and track your reading. Start free with up to 10 books.",
   },
 };
 
