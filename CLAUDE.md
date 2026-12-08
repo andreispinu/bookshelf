@@ -937,7 +937,7 @@ RLS: participant read, requester insert, owner update.
 
 **Notification types added:** `borrow_request` (→ `/loans/requests`), `borrow_approved` (→ `/loans?tab=requests`), `borrow_rejected` (→ `/loans?tab=requests`), `new_message` (→ `/messages?with={actorId}`)
 
-**API route:** `app/api/borrow-requests/route.ts` — GET pending incoming, POST create, PATCH approve/reject. **POST derives the owner from the book** (`ownerId` from the client is optional and must match), rejects own books and books that are lent out or `sell_only`, and — when requester and owner aren't connected yet (e.g. a request from `/catalog`) — also inserts a pending `friendships` row (requester → owner; the DB trigger notifies the owner); returns `{ request, friendRequestSent }`. The owner email is awaited. Uses `supabaseAdmin` for all DB operations. POST always inserts a `borrow_request` JSON card into `messages`; PATCH always inserts a `borrow_response` JSON card. PATCH with `action = 'approve'` also sends a fire-and-forget approval email to the requester (see Email notifications).
+**API route:** `app/api/borrow-requests/route.ts` — GET pending incoming, POST create, PATCH approve/reject. **POST derives the owner from the book** (`ownerId` from the client is optional and must match), rejects own books and books that are lent out or `sell_only`, and — when requester and owner aren't connected yet (e.g. a request from `/catalog`) — also inserts a pending `friendships` row (requester → owner; the DB trigger notifies the owner); returns `{ request, friendRequestSent }`. The owner email is awaited. Uses `supabaseAdmin` for all DB operations. POST always inserts a `borrow_request` JSON card into `messages`; PATCH always inserts a `borrow_response` JSON card. PATCH with `action = 'approve'` also sends the approval email (requester) + handoff reminder (lender) and a push notification, all inside `after()`.
 
 **Files:**
 - `app/(dashboard)/friends/[id]/borrow-button.tsx` — modal with book props (bookId, bookTitle, ownerId)
@@ -1105,6 +1105,26 @@ Transactional emails are sent via **Resend** (domain: bookshelf.name, from: nore
 | Support ticket resolved | `app/api/admin/support/[id]/route.ts` → PATCH (`status='resolved'`) | Ticket owner | None |
 
 **Message email debounce:** Before sending, checks if a `new_message` notification already exists (`read = false`, same `actor_id`) — if so, user is likely actively chatting and email is skipped. Also skips JSON borrow card messages (content starts with `{`).
+
+### Push notifications (PWA, Web Push)
+Native push notifications via the **Web Push API with VAPID keys** (`web-push` package) — no third-party push service.
+
+**Opt-in:** `/profile` → Notifications → "Push notifications on this device" (`profile/push-toggle.tsx`). Per device/browser: `Notification.requestPermission()` → `navigator.serviceWorker.ready` → `pushManager.subscribe({ userVisibleOnly, applicationServerKey: NEXT_PUBLIC_VAPID_PUBLIC_KEY })` → `POST /api/push/subscribe`. Off → `DELETE` + `unsubscribe()`. Shows hints instead of the switch for: iPhone/iPad not installed to the Home Screen (iOS 16.4+ only supports push for installed PWAs), permission denied, unsupported browser. **Only works in production builds** — the service worker is disabled in `npm run dev`.
+
+**Triggers** (all run in `after()` so they never delay the response; texts localized EN/RO/RU by the recipient's `ui_language` in `lib/push-messages.ts`):
+| Event | Where | Recipient | Opens |
+|-------|-------|-----------|-------|
+| Friend adds a book that's on your wishlist (`status='wanted'`, match by ISBN or title+author, case-insensitive) — also sets `wishlist.has_friend_copy = true` | `addBook()` / `addBookForce()` in `books/actions.ts` → `notifyWishlistMatches` | wishlist owner | `/wishlist` |
+| Borrow request approved | `PATCH /api/borrow-requests` (approve) → `notifyBorrowApproved` | requester | `/loans?tab=borrowed` |
+| Loan overdue | `cron/overdue-loans` (once, with the overdue email) → `notifyLoanOverdue` | borrower | `/loans?tab=borrowed` |
+
+**Sending** (`lib/push.ts` → `sendPushToUser(userId, { title, body, url, tag })`): reads the user's rows from `push_subscriptions` (service role), sends to each, deletes rows the push service reports gone (404/410), updates `last_used_at`. Never throws; no-op when the VAPID env vars are missing.
+
+**Service worker:** `worker/index.js` (plain JS) holds the `push` (showNotification) and `notificationclick` (focus/navigate an open window, else `openWindow`) handlers. next-pwa bundles it automatically to `public/worker-<hash>.js` (gitignored) and `importScripts` it from `sw.js`.
+
+**Database:** run `supabase/add-push-subscriptions.sql` — `push_subscriptions (id, user_id, endpoint UNIQUE, keys jsonb {p256dh, auth}, user_agent, created_at, last_used_at)`, RLS owner read/insert/delete; the API writes via the service role (upsert on `endpoint`).
+
+**Files:** `worker/index.js`, `lib/push.ts`, `lib/push-messages.ts`, `app/api/push/subscribe/route.ts`, `app/(dashboard)/profile/push-toggle.tsx`, `supabase/add-push-subscriptions.sql`; i18n `profile.push*` keys.
 
 ### Daily message digest
 A daily cron collects unread messages and sends one digest email per user instead of spamming per-message notifications.
@@ -1726,6 +1746,11 @@ NEXT_PUBLIC_POSTHOG_HOST=https://eu.i.posthog.com
 
 # Google Books (optional — ISBN scan descriptions/categories; keyless calls hit a shared quota)
 GOOGLE_BOOKS_API_KEY=<optional>
+
+# Web Push (VAPID) — generate once with `npx web-push generate-vapid-keys`
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=<public key — Vercel type Config>
+VAPID_PRIVATE_KEY=<private key — Vercel type Secret>
+VAPID_SUBJECT=https://www.bookshelf.name
 
 # Resend (transactional email)
 RESEND_API_KEY=<secret — from resend.com dashboard>

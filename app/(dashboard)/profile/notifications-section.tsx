@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { updateMessageDigestEnabled, updateMarketingEmailsEnabled } from './actions'
+import PushToggle from './push-toggle'
 
 function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -46,6 +47,7 @@ export default function NotificationsSection({
     <section>
       <h3 className="text-lg font-semibold text-stone-800 mb-4">{t('notificationsSection')}</h3>
       <div className="space-y-4">
+        <PushToggle Toggle={Toggle} />
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-stone-700">{t('messageDigest')}</p>

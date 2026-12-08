@@ -1,10 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { sendEmail } from '@/lib/email'
 import { borrowRequestEmail, borrowRequestApprovedEmail, lenderHandoffReminderEmail } from '@/lib/email-templates'
 import { sendSystemMessage } from '@/lib/send-system-message'
 import { sendFeedEvent } from '@/lib/send-feed-event'
+import { notifyBorrowApproved } from '@/lib/push-messages'
 
 export async function GET() {
   const supabase = await createClient()
@@ -253,9 +254,11 @@ export async function PATCH(request: NextRequest) {
     book_id: req.book_id,
   })
 
-  // Fire-and-forget emails for approval
+  // Emails + push for approval, run after the response is sent (after() keeps
+  // the function alive; a bare un-awaited promise would be dropped on Vercel).
   if (action === 'approve') {
-    ;(async () => {
+    after(() => notifyBorrowApproved(req.requester_id, ownerName, bookTitle, req.id))
+    after(async () => {
       const [requesterProfile, requesterAuth, ownerProfile, ownerAuth] = await Promise.all([
         supabaseAdmin.from('profiles').select('first_name, name').eq('id', req.requester_id).single(),
         supabaseAdmin.auth.admin.getUserById(req.requester_id),
@@ -283,7 +286,7 @@ export async function PATCH(request: NextRequest) {
         )
         await sendEmail({ to: ownerEmail, subject, html })
       }
-    })().catch(console.error)
+    })
   }
 
   return NextResponse.json({ ok: true })

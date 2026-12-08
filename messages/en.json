@@ -549,7 +549,14 @@
     "freePlan": "Free plan — up to 10 books",
     "bookUsageOf": "{count} of {limit} books used",
     "upgradeForUnlimited": "Upgrade for unlimited",
-    "getUnlimited": "Get unlimited"
+    "getUnlimited": "Get unlimited",
+    "pushTitle": "Push notifications on this device",
+    "pushDesc": "When a friend adds a book from your wishlist, your borrow request is accepted, or a borrowed book is overdue",
+    "pushEnabled": "Push notifications turned on for this device",
+    "pushError": "Couldn’t turn on push notifications. Please try again.",
+    "pushDenied": "Notifications are blocked for BookShelf. Allow them in your browser or phone settings, then come back.",
+    "pushUnsupported": "This browser doesn’t support push notifications. Install BookShelf as an app or try Chrome, Edge or Firefox.",
+    "pushIosHint": "On iPhone/iPad, add BookShelf to your Home Screen first (Share → Add to Home Screen, iOS 16.4+), then open it from there."
   },
   "notifications": {
     "title": "Notifications",

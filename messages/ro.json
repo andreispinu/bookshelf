@@ -549,7 +549,14 @@
     "freePlan": "Plan gratuit — până la 10 cărți",
     "bookUsageOf": "{count} din {limit} cărți folosite",
     "upgradeForUnlimited": "Upgrade pentru nelimitat",
-    "getUnlimited": "Obține nelimitat"
+    "getUnlimited": "Obține nelimitat",
+    "pushTitle": "Notificări push pe acest dispozitiv",
+    "pushDesc": "Când un prieten adaugă o carte din lista ta de dorințe, îți este acceptată o cerere de împrumut sau o carte împrumutată a depășit termenul",
+    "pushEnabled": "Notificările push au fost activate pe acest dispozitiv",
+    "pushError": "Nu am putut activa notificările push. Încearcă din nou.",
+    "pushDenied": "Notificările sunt blocate pentru BookShelf. Permite-le din setările browserului sau ale telefonului, apoi revino.",
+    "pushUnsupported": "Acest browser nu suportă notificări push. Instalează BookShelf ca aplicație sau încearcă Chrome, Edge ori Firefox.",
+    "pushIosHint": "Pe iPhone/iPad, adaugă mai întâi BookShelf pe ecranul principal (Partajează → Adaugă pe ecranul principal, iOS 16.4+), apoi deschide-l de acolo."
   },
   "notifications": {
     "title": "Notificări",

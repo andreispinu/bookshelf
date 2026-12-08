@@ -2,8 +2,10 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
+import { notifyWishlistMatches } from '@/lib/push-messages'
 
 export async function updateBookAvailability(
   bookId: string,
@@ -114,6 +116,9 @@ export async function addBook(formData: FormData) {
   const { error } = await supabase.from('books').insert({ user_id: user.id, ...fields })
   if (error) return { error: error.message }
 
+  // Push to friends who have this book on their wishlist (after the response).
+  after(() => notifyWishlistMatches(user.id, fields))
+
   revalidatePath('/books')
   revalidatePath('/')
   revalidatePath('/catalog')
@@ -130,6 +135,9 @@ export async function addBookForce(formData: FormData) {
   const fields = extractFields(formData)
   const { error } = await supabase.from('books').insert({ user_id: user.id, ...fields })
   if (error) return { error: error.message }
+
+  // Push to friends who have this book on their wishlist (after the response).
+  after(() => notifyWishlistMatches(user.id, fields))
 
   revalidatePath('/books')
   revalidatePath('/')

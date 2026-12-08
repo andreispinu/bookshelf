@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin'
 import { sendEmail } from '@/lib/email'
 import { loanOverdueEmail } from '@/lib/email-templates'
 import { sendSystemMessage } from '@/lib/send-system-message'
+import { notifyLoanOverdue } from '@/lib/push-messages'
 
 export const maxDuration = 60
 
@@ -66,6 +67,8 @@ export async function GET(request: Request) {
             await sendEmail({ to: borrowerEmail, subject, html })
             emailsSent++
           }
+
+          await notifyLoanOverdue(loan.borrower_id, bookTitle, loan.id)
 
           await supabaseAdmin
             .from('loans')
