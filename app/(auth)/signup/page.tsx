@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -8,13 +8,36 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/componen
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
-import { signup } from '../actions'
+
+// Name + email survive an unexpected reload (never the password).
+const DRAFT_KEY = 'bs_signup_draft'
+const DRAFT_FIELDS = ['first_name', 'last_name', 'email'] as const
 
 export default function SignupPage() {
   const t = useTranslations('auth')
+  const tc = useTranslations('common')
   const router = useRouter()
+  const formRef = useRef<HTMLFormElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+
+  // Restore a saved draft into the (uncontrolled) inputs.
+  useEffect(() => {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '{}') as Record<string, string>
+      for (const name of DRAFT_FIELDS) {
+        const input = formRef.current?.elements.namedItem(name) as HTMLInputElement | null
+        if (input && draft[name] && !input.value) input.value = draft[name]
+      }
+    } catch { /* storage unavailable — ignore */ }
+  }, [])
+
+  function saveDraft() {
+    if (!formRef.current) return
+    const fd = new FormData(formRef.current)
+    const draft = Object.fromEntries(DRAFT_FIELDS.map(n => [n, String(fd.get(n) ?? '')]))
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)) } catch { /* ignore */ }
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -22,13 +45,22 @@ export default function SignupPage() {
     setLoading(true)
 
     const formData = new FormData(e.currentTarget)
-    const result = await signup(formData)
+    let result: { error: string | null; failed?: boolean }
+    try {
+      // Route handler, not a Server Action — see app/api/auth/signup/route.ts.
+      const res = await fetch('/api/auth/signup', { method: 'POST', body: formData })
+      result = await res.json()
+    } catch {
+      result = { error: null, failed: true }
+    }
 
-    if (result?.error) {
-      setError(result.error)
+    if (result.error || result.failed) {
+      setError(result.error ?? tc('somethingWentWrong'))
       setLoading(false)
       return
     }
+
+    try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* ignore */ }
 
     // Handle invite token if present
     const inviteToken = new URLSearchParams(window.location.search).get('invite')
@@ -58,7 +90,7 @@ export default function SignupPage() {
       <CardHeader>
         <CardTitle className="text-stone-800 text-xl">{t('createAccount')}</CardTitle>
       </CardHeader>
-      <form onSubmit={handleSubmit}>
+      <form ref={formRef} onSubmit={handleSubmit} onChange={saveDraft}>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">

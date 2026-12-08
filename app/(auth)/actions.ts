@@ -91,10 +91,12 @@ export async function signup(formData: FormData) {
       })
       .eq('id', data.user.id)
 
-    // Fire-and-forget welcome email with confirmation link
+    // Welcome email with confirmation link. Awaited (in try/catch) — an
+    // un-awaited send is dropped when the serverless function freezes after
+    // the response, so the email never arrives.
     const email = formData.get('email') as string
     const lang = uiLanguage && VALID_LOCALES.includes(uiLanguage) ? uiLanguage : 'en'
-    ;(async () => {
+    try {
       const { data: linkData } = await supabaseAdmin.auth.admin.generateLink({
         type: 'signup',
         email,
@@ -104,7 +106,9 @@ export async function signup(formData: FormData) {
       const template = lang === 'ro' ? welcomeEmailRo : lang === 'ru' ? welcomeEmailRu : welcomeEmail
       const { subject, html } = template(firstName, confirmationUrl)
       await sendEmail({ to: email, subject, html })
-    })().catch(console.error)
+    } catch (err) {
+      console.error('[signup] welcome email failed', err)
+    }
   }
 
   revalidatePath('/', 'layout')
