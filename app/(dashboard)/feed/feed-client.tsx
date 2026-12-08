@@ -9,7 +9,7 @@ import { Heart, MessageCircle, Trash2, BookOpen, BookMarked, ArrowLeftRight, Sta
 import { Button } from '@/components/ui/button'
 
 type Actor = { id: string; name: string; avatar_url: string | null }
-type Book = { id: string; title: string; author: string; cover_url: string | null } | null
+type Book = { id: string; user_id: string; title: string; author: string; cover_url: string | null } | null
 
 export type FeedEvent = {
   id: string
@@ -105,11 +105,17 @@ function FeedItem({
   const bookTitle = (event.book?.title ?? meta.title ?? '') as string
   const bookAuthor = (event.book?.author ?? meta.author ?? '') as string
   const coverUrl = (event.book?.cover_url ?? meta.cover_url ?? null) as string | null
-  // Your own name → My Books; a friend's → their shelf. The book → its public
-  // catalogue page (works for any book; it shows the right borrow/own state).
-  // No link when the book has since been deleted (event.book is null).
+  // Your own name → My Books; a friend's → their shelf.
+  // The book opens inside its owner's shelf: your own → /books/[id]; the actor's
+  // (a friend) → /friends/[owner]/books/[id]. For a "borrowed" event the owner is
+  // the lender, who may not be your friend (that page would 404), so fall back to
+  // the public catalogue page. No link when the book has been deleted.
   const actorHref = actor ? (actor.id === currentUserId ? '/books' : `/friends/${actor.id}`) : null
-  const bookHref = event.book ? bookPath(event.book.title, event.book.author, event.book.id) : null
+  const book = event.book
+  const bookHref = !book ? null
+    : book.user_id === currentUserId ? `/books/${book.id}`
+    : book.user_id === event.user_id ? `/friends/${book.user_id}/books/${book.id}`
+    : bookPath(book.title, book.author, book.id)
 
   async function handleLike() {
     const wasLiked = likedByMe

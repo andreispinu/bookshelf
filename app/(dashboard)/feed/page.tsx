@@ -29,7 +29,7 @@ export default async function FeedPage() {
     .select(`
       id, user_id, event_type, book_id, meta, created_at,
       actor:profiles!activity_feed_user_id_fkey(id, name, avatar_url),
-      book:books!activity_feed_book_id_fkey(id, title, author, cover_url)
+      book:books!activity_feed_book_id_fkey(id, user_id, title, author, cover_url)
     `)
     .in('user_id', feedUserIds)
     .order('created_at', { ascending: false })
